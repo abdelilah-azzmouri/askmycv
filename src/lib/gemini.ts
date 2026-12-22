@@ -23,24 +23,37 @@ export function checkClassCode(req: Request): Response | null {
   return null;
 }
 
-/** One Gemini call that returns JSON. No automatic retry, nothing stored by the API. */
+const TIME_LIMIT_MS = 50_000; // the routes stop after 60 s
+
+/**
+ * Asks Gemini for JSON. Nothing is stored by the API and the SDK never retries.
+ * Only when the main model is overloaded (503), the fallback model is tried once.
+ */
 export async function askGemini<T>(
   system: string,
   input: Interactions.Content[],
   schema: Record<string, unknown>,
 ): Promise<T> {
   const client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-  const interaction = await client.interactions.create(
-    {
-      model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
-      system_instruction: system,
-      input,
-      response_format: { type: "text", mime_type: "application/json", schema },
-      generation_config: { thinking_level: "low" },
-      store: false,
-    },
-    { maxRetries: 0, timeout: 50_000 },
-  );
+  const deadline = Date.now() + TIME_LIMIT_MS;
+  const ask = (model: string) =>
+    client.interactions.create(
+      {
+        model,
+        system_instruction: system,
+        input,
+        response_format: { type: "text", mime_type: "application/json", schema },
+        generation_config: { thinking_level: "low" },
+        store: false,
+      },
+      { maxRetries: 0, timeout: Math.max(1_000, deadline - Date.now()) },
+    );
+
+  const interaction = await ask(process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").catch((e) => {
+    if ((e as { status?: number })?.status !== 503) throw e;
+    console.warn("Main Gemini model overloaded, trying the fallback model");
+    return ask(process.env.GEMINI_FALLBACK_MODEL || "gemini-3.1-flash-lite");
+  });
   return JSON.parse(interaction.output_text ?? "") as T;
 }
 

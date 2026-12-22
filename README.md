@@ -31,6 +31,7 @@ Open http://localhost:3000. The microphone only works on localhost or HTTPS. A f
 | --- | --- |
 | `GEMINI_API_KEY` | Secret Gemini API key, used only on the server |
 | `GEMINI_MODEL` | Gemini model, `gemini-3.5-flash-lite` by default |
+| `GEMINI_FALLBACK_MODEL` | Tried once when the main model is overloaded (503), `gemini-3.1-flash-lite` by default |
 | `CLASS_CODE` | Shared password, so only the class can use the API quota |
 
 ## Stack
