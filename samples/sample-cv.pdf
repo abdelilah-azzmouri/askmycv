@@ -1,0 +1,51 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 1408 >>
+stream
+BT
+/F1 20 Tf 1 0 0 1 50 766 Tm (Lina Example) Tj
+/F1 11 Tf 1 0 0 1 50 741 Tm (Computer science student) Tj
+/F1 11 Tf 1 0 0 1 50 716 Tm (Address: 12 Garden Street, 10000 Sampletown) Tj
+/F1 11 Tf 1 0 0 1 50 691 Tm (Phone: +212 600 000 000   Email: lina.example@example.com) Tj
+/F1 14 Tf 1 0 0 1 50 663 Tm (Education) Tj
+/F1 11 Tf 1 0 0 1 50 638 Tm (2023 - 2026  Bachelor in Computer Science, Sampletown University) Tj
+/F1 11 Tf 1 0 0 1 50 613 Tm (09.2020 - 06.2023  High school diploma, Mathematics, Example High School) Tj
+/F1 14 Tf 1 0 0 1 50 585 Tm (Projects) Tj
+/F1 11 Tf 1 0 0 1 50 560 Tm (Library App \(2025\): a web app to borrow books, built with React and Node.js in a team of 4) Tj
+/F1 11 Tf 1 0 0 1 50 535 Tm (Weather Station \(2024\): a small Arduino station that sends temperature data to a website) Tj
+/F1 14 Tf 1 0 0 1 50 507 Tm (Experience) Tj
+/F1 11 Tf 1 0 0 1 50 482 Tm (Summer internship at Sample Web Agency, July 2025: fixed bugs and wrote tests for 3 client sites) Tj
+/F1 14 Tf 1 0 0 1 50 454 Tm (Skills) Tj
+/F1 11 Tf 1 0 0 1 50 429 Tm (JavaScript, Python, SQL, Git, teamwork, public speaking) Tj
+/F1 14 Tf 1 0 0 1 50 401 Tm (Languages) Tj
+/F1 11 Tf 1 0 0 1 50 376 Tm (Arabic \(native\), French \(fluent\), English \(B1\)) Tj
+/F1 14 Tf 1 0 0 1 50 348 Tm (Goal) Tj
+/F1 11 Tf 1 0 0 1 50 323 Tm (Looking for a 6-month internship in web development to learn how professional teams work) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001701 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1771
+%%EOF
