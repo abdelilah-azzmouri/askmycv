@@ -1,7 +1,7 @@
 const RATE = 16_000;
 
-/** Converts a browser recording to 16 kHz mono WAV. `silent` is true when there is no sound at all. */
-export async function toWav(recording: Blob): Promise<{ wav: Blob; silent: boolean }> {
+/** Decodes a browser recording to 16 kHz mono samples. */
+async function toSamples(recording: Blob): Promise<Float32Array> {
   const context = new AudioContext();
   let decoded: AudioBuffer;
   try {
@@ -15,10 +15,39 @@ export async function toWav(recording: Blob): Promise<{ wav: Blob; silent: boole
   source.buffer = decoded;
   source.connect(offline.destination);
   source.start();
-  const samples = (await offline.startRendering()).getChannelData(0);
-
-  return { wav: encodeWav(samples), silent: loudestMoment(samples) < 0.004 };
+  return (await offline.startRendering()).getChannelData(0);
 }
+
+/** 16 kHz mono WAV, or null when there is no sound at all in the recording. */
+export async function toWav(recording: Blob): Promise<Blob | null> {
+  const samples = await toSamples(recording);
+  return isSilent(samples) ? null : encodeWav(samples);
+}
+
+/** Mono MP3 at 48 kbps: 3 minutes is about 1.1 MB, under the 4.5 MB request limit of Vercel. */
+export async function toMp3(recording: Blob): Promise<Blob | null> {
+  const samples = await toSamples(recording);
+  if (isSilent(samples)) return null;
+
+  const { Mp3Encoder } = await import("@breezystack/lamejs");
+  const encoder = new Mp3Encoder(1, RATE, 48);
+  const pcm = toInt16(samples);
+  const parts: BlobPart[] = [];
+  const BLOCK = 1152;
+  for (let i = 0; i < pcm.length; i += BLOCK) {
+    parts.push(new Uint8Array(encoder.encodeBuffer(pcm.subarray(i, i + BLOCK))));
+    // Let the page breathe every 10 seconds of audio, so that a slow phone does not freeze.
+    if ((i / BLOCK) % 140 === 139) await new Promise((resolve) => setTimeout(resolve));
+  }
+  parts.push(new Uint8Array(encoder.flush()));
+  return new Blob(parts, { type: "audio/mp3" });
+}
+
+function toInt16(samples: Float32Array) {
+  return Int16Array.from(samples, (s) => Math.max(-1, Math.min(1, s)) * 0x7fff);
+}
+
+const isSilent = (samples: Float32Array) => loudestMoment(samples) < 0.004;
 
 /** Loudest 50 ms window (RMS), from 0 to 1. */
 function loudestMoment(samples: Float32Array) {
