@@ -1,6 +1,6 @@
-import type { Interactions } from "@google/genai";
 import { askGemini, checkClassCode, geminiError, jsonError } from "@/lib/gemini";
-import { MAX_FILE_BYTES, type QuestionSet } from "@/lib/types";
+import type { QuestionSet } from "@/lib/types";
+import { readCv } from "@/server/cv-input";
 
 export const maxDuration = 60;
 
@@ -44,26 +44,11 @@ export async function POST(req: Request) {
   if (denied) return denied;
 
   const form = await req.formData().catch(() => null);
-  const text = form?.get("text");
-  const file = form?.get("file");
   const previous = String(form?.get("previous") ?? "").slice(0, 3000);
 
-  const input: Interactions.Content[] = [];
-  if (typeof text === "string" && text.trim()) {
-    input.push({ type: "text", text: `<document>\n${text.slice(0, 30_000)}\n</document>` });
-  } else if (file instanceof File) {
-    if (file.size > MAX_FILE_BYTES) return jsonError(413, "This file is too big. The maximum is 3 MB.");
-    const data = Buffer.from(await file.arrayBuffer()).toString("base64");
-    if (file.type === "application/pdf") {
-      input.push({ type: "document", data, mime_type: "application/pdf" });
-    } else if (file.type === "image/png" || file.type === "image/jpeg") {
-      input.push({ type: "image", data, mime_type: file.type });
-    } else {
-      return jsonError(400, "Please choose a PDF, PNG or JPG file.");
-    }
-  } else {
-    return jsonError(400, "Please choose a CV first.");
-  }
+  const cv = await readCv(form);
+  if (cv instanceof Response) return cv;
+  const input = [...cv];
   input.push({
     type: "text",
     text: previous

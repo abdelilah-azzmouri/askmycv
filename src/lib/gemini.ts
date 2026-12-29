@@ -23,8 +23,6 @@ export function checkClassCode(req: Request): Response | null {
   return null;
 }
 
-const TIME_LIMIT_MS = 50_000; // the routes stop after 60 s
-
 /**
  * Asks Gemini for JSON. Nothing is stored by the API and the SDK never retries.
  * Only when the main model is overloaded (503), the fallback model is tried once.
@@ -33,9 +31,10 @@ export async function askGemini<T>(
   system: string,
   input: Interactions.Content[],
   schema: Record<string, unknown>,
+  timeLimitMs = 50_000, // must stay below the maxDuration of the route
 ): Promise<T> {
   const client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-  const deadline = Date.now() + TIME_LIMIT_MS;
+  const deadline = Date.now() + timeLimitMs;
   const ask = (model: string) =>
     client.interactions.create(
       {
@@ -63,5 +62,8 @@ export function geminiError(e: unknown) {
   console.error("Gemini call failed", { status, name: (e as Error)?.name });
   if (status === 429) return jsonError(429, "Too many requests, wait one minute.");
   if (status === 503) return jsonError(503, "The AI is busy right now. Please try again in a moment.");
+  if ((e as Error)?.name === "APIConnectionTimeoutError") {
+    return jsonError(504, "The AI took too long to answer. Please try again.");
+  }
   return jsonError(502, "The AI did not answer correctly. Please try again.");
 }
