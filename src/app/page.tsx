@@ -1,105 +1,31 @@
-"use client";
+import Link from "next/link";
+import { Card, Page } from "@/components/ui";
 
-import { useEffect, useState } from "react";
-import { AnswerStep } from "@/components/AnswerStep";
-import { QuestionsStep } from "@/components/QuestionsStep";
-import { ResultsStep } from "@/components/ResultsStep";
-import { ProgressBar } from "@/components/ui";
-import { UploadStep } from "@/components/UploadStep";
-import { fetchQuestions, type CvSource } from "@/lib/api";
-import type { Evaluation, QuestionSet } from "@/lib/types";
-
-type Screen = "upload" | "questions" | "answer" | "results";
+const secondary =
+  "block w-full rounded-xl border border-gray-300 bg-white px-6 py-3 text-center font-medium text-navy hover:bg-navy-light";
 
 export default function Home() {
-  const [screen, setScreen] = useState<Screen>("upload");
-  const [classCode, setClassCode] = useState("");
-  const [cv, setCv] = useState<CvSource | null>(null);
-  const [set, setSet] = useState<QuestionSet | null>(null);
-  const [current, setCurrent] = useState(0);
-  const [evaluations, setEvaluations] = useState<Record<number, Evaluation>>({});
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [screen, current]);
-
-  async function loadQuestions(source: CvSource) {
-    setLoading(true);
-    setError("");
-    try {
-      setSet(await fetchQuestions(classCode, source, set?.questions));
-      setCv(source);
-      setEvaluations({});
-      setScreen("questions");
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function saveEvaluation(id: number, evaluation: Evaluation | undefined) {
-    setEvaluations(({ [id]: _old, ...others }) => (evaluation ? { ...others, [id]: evaluation } : others));
-  }
-
-  function restart() {
-    setCv(null);
-    setSet(null);
-    setEvaluations({});
-    setError("");
-    setScreen("upload");
-  }
-
-  const question = set?.questions[current];
-
   return (
-    <main className="mx-auto w-full max-w-xl space-y-6 px-4 py-6 sm:py-10">
-      <p className="text-lg font-bold text-navy">AskMyCV</p>
-      <ProgressBar step={screen === "upload" ? 1 : screen === "questions" ? 2 : 3} />
-
-      {screen === "upload" && (
-        <UploadStep classCode={classCode} onClassCode={setClassCode} loading={loading} error={error} onSubmit={loadQuestions} />
-      )}
-
-      {screen === "questions" && set && (
-        <QuestionsStep
-          questions={set.questions}
-          answeredIds={Object.keys(evaluations).map(Number)}
-          loading={loading}
-          error={error}
-          onNewQuestions={() => cv && loadQuestions(cv)}
-          onAnswer={(index) => {
-            setError("");
-            setCurrent(index);
-            setScreen("answer");
-          }}
-        />
-      )}
-
-      {screen === "answer" && set && question && (
-        <AnswerStep
-          key={question.id}
-          classCode={classCode}
-          question={question}
-          total={set.questions.length}
-          candidateSummary={set.candidateSummary}
-          evaluation={evaluations[question.id]}
-          onEvaluation={(e) => saveEvaluation(question.id, e)}
-          onNext={() => (current + 1 < set.questions.length ? setCurrent(current + 1) : setScreen("results"))}
-          onBack={() => setScreen("questions")}
-        />
-      )}
-
-      {screen === "results" && set && (
-        <ResultsStep
-          questions={set.questions}
-          evaluations={evaluations}
-          onBack={() => setScreen("questions")}
-          onRestart={restart}
-        />
-      )}
-    </main>
+    <Page>
+      <Card className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-navy">Practise a job interview</h1>
+          <p className="mt-1 text-gray-600">One interviewer, one candidate, two devices.</p>
+        </div>
+        <div className="space-y-3">
+          <Link
+            href="/join"
+            className="block w-full rounded-xl bg-navy px-6 py-4 text-center text-lg font-semibold text-white hover:bg-navy/90"
+          >
+            Join a room
+          </Link>
+          <Link href="/host" className={secondary}>Create a room</Link>
+        </div>
+        <div className="border-t border-gray-200 pt-6">
+          <p className="mb-3 text-gray-600">Only one device? Practise alone with 5 questions.</p>
+          <Link href="/solo" className={secondary}>Solo mode</Link>
+        </div>
+      </Card>
+    </Page>
   );
 }

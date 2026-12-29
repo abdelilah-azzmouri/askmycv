@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement>;
@@ -55,5 +56,14 @@ export function ProgressBar({ step }: { step: 1 | 2 | 3 }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+export function Page({ children }: { children: ReactNode }) {
+  return (
+    <main className="mx-auto w-full max-w-xl space-y-6 px-4 py-6 sm:py-10">
+      <Link href="/" className="inline-block text-lg font-bold text-navy">AskMyCV</Link>
+      {children}
+    </main>
   );
 }

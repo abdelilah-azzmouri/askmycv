@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { CvSource } from "@/lib/api";
 import { extractPdfText, maskContacts } from "@/lib/cv";
 import { MAX_FILE_BYTES } from "@/lib/types";
@@ -14,9 +14,15 @@ type Props = {
   loading: boolean;
   error: string;
   onSubmit: (cv: CvSource) => void;
+  title: string;
+  subtitle: string;
+  submitLabel: string;
+  /** Extra fields, shown before the main button. */
+  children?: ReactNode;
 };
 
-export function UploadStep({ classCode, onClassCode, loading, error, onSubmit }: Props) {
+export function UploadStep(props: Props) {
+  const { classCode, onClassCode, loading, error, onSubmit, title, subtitle, submitLabel, children } = props;
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState("");
   const [reading, setReading] = useState(false);
@@ -53,8 +59,8 @@ export function UploadStep({ classCode, onClassCode, loading, error, onSubmit }:
   return (
     <Card className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-navy">Upload a CV</h1>
-        <p className="mt-1 text-gray-600">Get 5 interview questions about it.</p>
+        <h1 className="text-2xl font-bold text-navy">{title}</h1>
+        <p className="mt-1 text-gray-600">{subtitle}</p>
       </div>
 
       <label className="block">
@@ -103,6 +109,8 @@ export function UploadStep({ classCode, onClassCode, loading, error, onSubmit }:
         In a PDF with text, phone numbers, emails and addresses are hidden before sending.
       </p>
 
+      {children}
+
       {(fileError || error) && <ErrorBox>{fileError || error}</ErrorBox>}
 
       {busy ? (
@@ -118,7 +126,7 @@ export function UploadStep({ classCode, onClassCode, loading, error, onSubmit }:
           </div>
         </div>
       ) : (
-        <PrimaryButton disabled={!file || !classCode.trim()} onClick={submit}>Get questions</PrimaryButton>
+        <PrimaryButton disabled={!file || !classCode.trim()} onClick={submit}>{submitLabel}</PrimaryButton>
       )}
     </Card>
   );
