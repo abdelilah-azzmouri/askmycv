@@ -1,5 +1,7 @@
 # AskMyCV — build spec
 
+> V2 adds interview rooms: see `SPEC-V2.md`. Where the two files differ, `SPEC-V2.md` wins.
+
 ## Goal
 A web app for an English class. One student presents their CV. A classmate uploads that CV, gets AI-generated interview questions about it, records the presenter's spoken answer, and receives feedback: was it a good answer, what was missing, how to say it better.
 
@@ -9,17 +11,25 @@ A web app for an English class. One student presents their CV. A classmate uploa
 - Next.js (App Router) + TypeScript + Tailwind CSS. Frontend and API routes in one project.
 - AI: Google Gemini API with the official `@google/genai` SDK, server side only. One model reads the CV (PDF/image) and listens to the audio.
 - Model name from env `GEMINI_MODEL`, default `gemini-3.5-flash-lite`. Check the current Gemini docs for the model ID and SDK usage before coding.
-- **No database, no JSON storage, no accounts.** State lives in the browser only.
+- No accounts. Solo mode keeps its state in the browser only. Interview rooms use Upstash Redis (`@upstash/redis`), one key per room, deleted after 2 hours. Never store audio or the CV file.
 - Hosting: Vercel (Hobby plan). Code on GitHub.
 
 ## Environment variables
 - `GEMINI_API_KEY` (secret, server only)
 - `GEMINI_MODEL`
+- `GEMINI_FALLBACK_MODEL` (tried once when the main model returns 503)
+- `KV_REST_API_URL`, `KV_REST_API_TOKEN` (secret, server only; created by the Upstash integration. For local development: `npx vercel env pull .env.development.local`)
 - `CLASS_CODE` (shared password so only the class can use the API quota)
 
 Put them in `.env.local`, add it to `.gitignore`, and commit a `.env.example` with empty values. Never print, commit or expose the key to the client.
 
-## User flow (single page, 3 steps)
+## Pages
+- `/`: choose between joining a room, creating a room and solo mode
+- `/host`: interviewer (create the room, send questions, see results)
+- `/join`: candidate (`/join?room=CODE` is the QR link)
+- `/solo`: V1, described below
+
+## Solo user flow (single page, 3 steps)
 1. **Upload**: enter the class code, drop a CV (PDF, PNG or JPG, max 3 MB). Students will not edit their CVs, so the app hides contact details itself (see Privacy).
 2. **Questions**: the app shows 5 questions based on the CV, from easy to hard (introduction, education, projects, skills, motivation). Each question quotes the CV line it comes from. A "New questions" button regenerates them.
 3. **Answer**: for a question, click "Record", the presenter answers in English, click "Stop" (auto-stop at 60 s). Show a spinner, then the feedback. Allow "Record again" and "Next question".
@@ -36,7 +46,7 @@ End screen: average score and one summary line per question (computed in the bro
 - A large round record button with a timer. Feedback card with a colored verdict badge (green, orange, red).
 
 ## API routes
-Every route checks `CLASS_CODE` first and returns 401 if it is wrong.
+The routes below and `POST /api/rooms` check `CLASS_CODE` first and return 401 if it is wrong. The `/api/rooms/[code]/...` routes check the host or candidate token instead. `candidateView` in `src/server/rooms.ts` is the only thing the candidate receives: never add scores, feedback or other questions to it.
 
 ### POST /api/questions
 Input: the masked CV text, or the CV file when no text can be extracted (see Privacy). Use a JSON response schema:
@@ -69,10 +79,11 @@ Input: audio (WAV), question, basedOn, expectedPoints, candidateSummary. One Gem
 - Feedback in simple English. Add a toggle "Explain in French" that changes the language of `strengths` and `missing`.
 
 ## Technical points
-- Record with `MediaRecorder`, then convert in the browser to **16 kHz mono WAV** with the Web Audio API before upload. This keeps the format supported and the size under the Vercel 4.5 MB request limit.
+- Record with `MediaRecorder`, then convert in the browser before upload: **16 kHz mono WAV** in solo mode (60 s), **mono MP3 at 48 kbps** in rooms (3 minutes). This keeps the format supported and the size under the Vercel 4.5 MB request limit.
+- Every change to a room is one Lua script on separate hash fields, so updates cannot overwrite each other.
 - Microphone needs HTTPS or localhost. Handle "permission denied" with a clear message.
 - Handle Gemini error 429: show "Too many requests, wait one minute", keep the recording and offer "Retry". Never retry in a loop.
-- Only one Gemini call per user action.
+- Only one Gemini call per user action, plus one single try with `GEMINI_FALLBACK_MODEL` after a 503.
 - Do not log CV content, audio or transcripts.
 - Mobile first: students will use phones.
 
