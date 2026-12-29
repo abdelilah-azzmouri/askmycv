@@ -100,7 +100,7 @@ export function RecordPanel({ maxSeconds, warnAt, sendingLabel, convert, send, o
       </p>
       <p role={warn ? "alert" : undefined} className={warn ? "font-semibold text-red-700" : "text-gray-600"}>
         {warn
-          ? `Finish your answer: ${maxSeconds - seconds} seconds left.`
+          ? `Finish your answer: less than ${maxSeconds - warnAt} seconds left.`
           : recording
             ? "Speak in English."
             : "Press the button and answer in English."}
